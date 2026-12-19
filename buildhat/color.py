@@ -14,13 +14,13 @@ class ColorSensor(Device):
     :raises DeviceError: Occurs if there is no color sensor attached to port
     """
 
-    def __init__(self, port):
+    def __init__(self, port, hat=None):
         """
         Initialise color sensor
 
         :param port: Port of device
         """
-        super().__init__(port)
+        super().__init__(port, hat=hat)
         self.reverse()
         self.mode(6)
         self.avg_reads = 4

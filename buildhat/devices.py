@@ -12,7 +12,7 @@ from .serinterface import BuildHAT
 class Device:
     """Creates a single instance of the buildhat for all devices to use"""
 
-    _instance = None
+    _instances = {}   # key -> BuildHAT
     _started = 0
     _device_names = {1: ("PassiveMotor", "PassiveMotor"),
                      2: ("PassiveMotor", "PassiveMotor"),
@@ -33,29 +33,28 @@ class Device:
                      75: ("Motor", "Medium Angular Motor (Grey)"),            # 88018
                      76: ("Motor", "Large Angular Motor (Grey)")}             # 88017
 
-    _used = {0: False,
-             1: False,
-             2: False,
-             3: False}
+    _used = {}        # (key, port) -> bool
 
     UNKNOWN_DEVICE = "Unknown"
     DISCONNECTED_DEVICE = "Disconnected"
 
-    def __init__(self, port):
+    def __init__(self, port, hat=None):
         """Initialise device
 
         :param port: Port of device
+        :param hat: Optional Hat object the device is attached to
         :raises DeviceError: Occurs if incorrect port specified or port already used
         """
+        self._key = Device._resolve_key(hat)
         if not isinstance(port, str) or len(port) != 1:
             raise DeviceError("Invalid port")
         p = ord(port) - ord('A')
         if not (p >= 0 and p <= 3):
             raise DeviceError("Invalid port")
-        if Device._used[p]:
+        if Device._used.get((self._key, p)):
             raise DeviceError("Port already used")
         self.port = p
-        Device._setup()
+        Device._setup(self._key)
         self._simplemode = -1
         self._combimode = -1
         self._modestr = ""
@@ -66,11 +65,22 @@ class Device:
             and Device._device_names[self._typeid][0] != type(self).__name__  # noqa: W503
         ) or self._typeid == -1:
             raise DeviceError(f'There is not a {type(self).__name__} connected to port {port} (Found {self.name})')
-        Device._used[p] = True
+        Device._used[(self._key, p)] = True
 
     @staticmethod
-    def _setup(**kwargs):
-        if Device._instance:
+    def _resolve_key(hat):
+        if hat is not None:
+            return hat.key
+        # backwards compatible: without explicit hat use "default" or the only existing one
+        if "default" in Device._instances or not Device._instances:
+            return "default"
+        if len(Device._instances) == 1:
+            return next(iter(Device._instances))
+        raise DeviceError("Several Build HATs in use: pass hat=<Hat object>")
+
+    @staticmethod
+    def _setup(key="default", **kwargs):
+        if key in Device._instances:
             return
         if (
             os.path.isdir(os.path.join(os.getcwd(), "data/"))
@@ -87,13 +97,14 @@ class Device:
         vfile = open(ver)
         v = int(vfile.read())
         vfile.close()
-        Device._instance = BuildHAT(firm, sig, v, **kwargs)
-        weakref.finalize(Device._instance, Device._instance.shutdown)
+        inst = BuildHAT(firm, sig, v, **kwargs)
+        Device._instances[key] = inst
+        weakref.finalize(inst, inst.shutdown)
 
     def __del__(self):
         """Handle deletion of device"""
-        if hasattr(self, "port") and Device._used[self.port]:
-            Device._used[self.port] = False
+        if hasattr(self, "port") and Device._used.get((self._key, self.port)):
+            Device._used[(self._key, self.port)] = False
             self._conn.callit = None
             self.deselect()
             self.off()
@@ -124,7 +135,7 @@ class Device:
 
     @property
     def _conn(self):
-        return Device._instance.connections[self.port]
+        return self._hat.connections[self.port]
 
     @property
     def connected(self):
@@ -156,7 +167,7 @@ class Device:
 
         :return: Hat instance
         """
-        return Device._instance
+        return Device._instances[self._key]
 
     @property
     def name(self):
@@ -273,7 +284,7 @@ class Device:
 
     def _write(self, cmd):
         self.isconnected()
-        Device._instance.write(cmd.encode())
+        self._hat.write(cmd.encode())
 
     def _write1(self, data):
         hexstr = ' '.join(f'{h:x}' for h in data)

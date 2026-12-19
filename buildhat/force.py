@@ -12,13 +12,13 @@ class ForceSensor(Device):
     :raises DeviceError: Occurs if there is no force sensor attached to port
     """
 
-    def __init__(self, port, threshold_force=1):
+    def __init__(self, port, threshold_force=1, hat=None):
         """Initialise force sensor
 
         :param port: Port of device
         :param threshold_force: Optional
         """
-        super().__init__(port)
+        super().__init__(port, hat=hat)
         self.mode([(0, 0), (1, 0), (3, 0)])
         self._when_pressed = None
         self._when_released = None

@@ -13,13 +13,13 @@ class Light(Device):
     :raises DeviceError: Occurs if there is no light attached to port
     """
 
-    def __init__(self, port):
+    def __init__(self, port, hat=None):
         """
         Initialise light
 
         :param port: Port of device
         """
-        super().__init__(port)
+        super().__init__(port, hat=hat)
 
     def brightness(self, brightness):
         """

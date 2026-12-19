@@ -13,14 +13,14 @@ class DistanceSensor(Device):
     :raises DeviceError: Occurs if there is no distance sensor attached to port
     """
 
-    def __init__(self, port, threshold_distance=100):
+    def __init__(self, port, threshold_distance=100, hat=None):
         """
         Initialise distance sensor
 
         :param port: Port of device
         :param threshold_distance: Optional
         """
-        super().__init__(port)
+        super().__init__(port, hat=hat)
         self.on()
         self.mode(0)
         self._cond_data = Condition()

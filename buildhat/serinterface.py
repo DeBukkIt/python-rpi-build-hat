@@ -74,7 +74,8 @@ class BuildHAT:
     RESET_GPIO_NUMBER = 4
     BOOT0_GPIO_NUMBER = 22
 
-    def __init__(self, firmware, signature, version, device="/dev/serial0", debug=False):
+    def __init__(self, firmware, signature, version, device="/dev/serial0", debug=False,
+                 reset_gpio=RESET_GPIO_NUMBER, boot0_gpio=BOOT0_GPIO_NUMBER):
         """Interact with Build HAT
 
         :param firmware: Firmware file
@@ -84,6 +85,8 @@ class BuildHAT:
         :param debug: Optional boolean to log debug information
         :raises BuildHATError: Occurs if can't find HAT
         """
+        self.reset_gpio = reset_gpio
+        self.boot0_gpio = boot0_gpio
         self.cond = Condition()
         self.state = HatState.OTHER
         self.connections = []
@@ -178,8 +181,10 @@ class BuildHAT:
 
     def resethat(self):
         """Reset the HAT"""
-        reset = DigitalOutputDevice(BuildHAT.RESET_GPIO_NUMBER)
-        boot0 = DigitalOutputDevice(BuildHAT.BOOT0_GPIO_NUMBER)
+        if self.reset_gpio is None or self.boot0_gpio is None:
+            raise BuildHATError("HAT has outdated firmware and no reset/boot0 GPIO is configured: power-cycle the HAT")
+        reset = DigitalOutputDevice(self.reset_gpio)
+        boot0 = DigitalOutputDevice(self.boot0_gpio)
         boot0.off()
         reset.off()
         time.sleep(0.01)

@@ -18,12 +18,12 @@ class PassiveMotor(Device):
     :raises DeviceError: Occurs if there is no passive motor attached to port
     """
 
-    def __init__(self, port):
+    def __init__(self, port, hat=None):
         """Initialise motor
 
         :param port: Port of device
         """
-        super().__init__(port)
+        super().__init__(port, hat=hat)
         self._default_speed = 20
         self._currentspeed = 0
         self.plimit(0.7)
@@ -100,12 +100,12 @@ class Motor(Device):
     :raises DeviceError: Occurs if there is no motor attached to port
     """
 
-    def __init__(self, port):
+    def __init__(self, port, hat=None):
         """Initialise motor
 
         :param port: Port of device
         """
-        super().__init__(port)
+        super().__init__(port, hat=hat)
         self.default_speed = 20
         self._currentspeed = 0
         if self._typeid in {38}:
@@ -479,11 +479,11 @@ class Motor(Device):
         self._release = value
 
     def _queue(self, cmd):
-        Device._instance.motorqueue[self.port].put(cmd)
+        self._hat.motorqueue[self.port].put(cmd)
 
     def _wait_for_nonblocking(self):
         """Wait for nonblocking commands to finish"""
-        Device._instance.motorqueue[self.port].join()
+        self._hat.motorqueue[self.port].join()
 
     def _speed_process(self, speed):
         """Lower speed value"""
@@ -501,15 +501,15 @@ class MotorPair:
     :raises DeviceError: Occurs if there is no motor attached to port
     """
 
-    def __init__(self, leftport, rightport):
+    def __init__(self, leftport, rightport, hat=None):
         """Initialise pair of motors
 
         :param leftport: Left motor port
         :param rightport:  Right motor port
         """
         super().__init__()
-        self._leftmotor = Motor(leftport)
-        self._rightmotor = Motor(rightport)
+        self._leftmotor = Motor(leftport, hat=hat)
+        self._rightmotor = Motor(rightport, hat=hat)
         self.default_speed = 20
         self._release = True
         self._rpm = False

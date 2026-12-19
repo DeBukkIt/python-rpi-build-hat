@@ -10,13 +10,13 @@ class TiltSensor(Device):
     :raises DeviceError: Occurs if there is no tilt sensor attached to port
     """
 
-    def __init__(self, port):
+    def __init__(self, port, hat=None):
         """
         Initialise tilt sensor
 
         :param port: Port of device
         """
-        super().__init__(port)
+        super().__init__(port, hat=hat)
         self.mode(0)
 
     def get_tilt(self):
@@ -38,13 +38,13 @@ class MotionSensor(Device):
 
     default_mode = 0
 
-    def __init__(self, port):
+    def __init__(self, port, hat=None):
         """
         Initialise motion sensor
 
         :param port: Port of device
         """
-        super().__init__(port)
+        super().__init__(port, hat=hat)
         self.mode(self.default_mode)
 
     def set_default_data_mode(self, mode):

@@ -8,17 +8,21 @@ from .devices import Device
 class Hat:
     """Allows enumeration of devices which are connected to the hat"""
 
-    def __init__(self, device=None, debug=False):
+    def __init__(self, device=None, debug=False, name=None, **hatkwargs):
         """Hat
 
         :param device: Optional string containing path to Build HAT serial device
         :param debug: Optional boolean to log debug information
+        :param name: Optional unique name of this HAT (default: device path)
+        :param hatkwargs: Further BuildHAT arguments, e.g. reset_gpio, boot0_gpio
         """
         self.led_status = -1
-        if device is None:
-            Device._setup(debug=debug)
-        else:
-            Device._setup(device=device, debug=debug)
+        self.key = name or device or "default"
+        kwargs = dict(debug=debug, **hatkwargs)
+        if device is not None:
+            kwargs["device"] = device
+        Device._setup(self.key, **kwargs)
+        self._bh = Device._instances[self.key]
 
     def get(self):
         """Get devices which are connected or disconnected
@@ -29,14 +33,14 @@ class Hat:
         devices = {}
         for i in range(4):
             name = Device.UNKNOWN_DEVICE
-            if Device._instance.connections[i].typeid in Device._device_names:
-                name = Device._device_names[Device._instance.connections[i].typeid][0]
-                desc = Device._device_names[Device._instance.connections[i].typeid][1]
-            elif Device._instance.connections[i].typeid == -1:
+            if self._bh.connections[i].typeid in Device._device_names:
+                name = Device._device_names[self._bh.connections[i].typeid][0]
+                desc = Device._device_names[self._bh.connections[i].typeid][1]
+            elif self._bh.connections[i].typeid == -1:
                 name = Device.DISCONNECTED_DEVICE
                 desc = ''
-            devices[chr(ord('A') + i)] = {"typeid": Device._instance.connections[i].typeid,
-                                          "connected": Device._instance.connections[i].connected,
+            devices[chr(ord('A') + i)] = {"typeid": self._bh.connections[i].typeid,
+                                          "connected": self._bh.connections[i].connected,
                                           "name": name,
                                           "description": desc}
         return devices
@@ -47,7 +51,7 @@ class Hat:
         :return: Path of the debug logfile
         :rtype: str or None
         """
-        return Device._instance.debug_filename
+        return self._bh.debug_filename
 
     def get_vin(self):
         """Get the voltage present on the input power jack
@@ -56,14 +60,14 @@ class Hat:
         :rtype: float
         """
         ftr = Future()
-        Device._instance.vinftr.append(ftr)
-        Device._instance.write(b"vin\r")
+        self._bh.vinftr.append(ftr)
+        self._bh.write(b"vin\r")
         return ftr.result()
 
     def _set_led(self, intmode):
         if isinstance(intmode, int) and intmode >= -1 and intmode <= 3:
             self.led_status = intmode
-            Device._instance.write(f"ledmode {intmode}\r".encode())
+            self._bh.write(f"ledmode {intmode}\r".encode())
 
     def set_leds(self, color="voltage"):
         """Set the two LEDs on or off on the BuildHAT.
@@ -127,4 +131,4 @@ class Hat:
                 self._set_led(1)
 
     def _close(self):
-        Device._instance.shutdown()
+        self._bh.shutdown()
